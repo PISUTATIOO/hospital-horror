@@ -288,3 +288,50 @@ addEventListener("resize",()=>{
 </script>
 </body>
 </html>
+
+<div id="ui">🔑 鍵：<span id="count">0</span> / 3</div>
+
+<div id="battery">🔋 電池：100%</div>
+
+#battery {
+  position: fixed;
+  top: 15px;
+  right: 15px;
+  z-index: 2;
+  color: #fff;
+  font-size: 18px;
+  text-shadow: 0 0 8px #00ff00;
+}
+
+let collected = 0;
+
+let battery = 100;
+let flashlightOn = true;
+
+addEventListener("keydown",e=>{
+  keysDown[e.code]=true;
+
+  if(
+    e.code==="KeyF" &&
+    !e.repeat &&
+    started &&
+    !ended &&
+    battery>0
+  ) {
+    flashlightOn=!flashlightOn;
+    flashlight.visible=flashlightOn;
+  }
+});
+
+if(flashlightOn) {
+  battery=Math.max(0,battery-dt*1.2);
+
+  if(battery<=0) {
+    flashlightOn=false;
+    flashlight.visible=false;
+  }
+}
+
+document.getElementById("battery").textContent =
+  "🔋 電池："+Math.ceil(battery)+"%";
+   
