@@ -3,181 +3,164 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>午前2時の廃病院</title>
 <style>
-body { margin:0; overflow:hidden; background:#000; color:white;
-font-family:sans-serif; }
-#ui {
-position:fixed; top:15px; left:15px; z-index:2;
-text-shadow:0 0 8px red; font-size:18px;
-}
-#message {
-position:fixed; inset:0; display:flex; flex-direction:column;
-justify-content:center; align-items:center; text-align:center;
-background:rgba(0,0,0,.88); z-index:5; padding:20px;
-}
-button {
-padding:15px 35px; background:#8b0000; color:white;
-border:1px solid white; font-size:18px; cursor:pointer;
-}
-#hint {
-position:fixed; bottom:20px; width:100%; text-align:center;
-pointer-events:none; color:#ddd; z-index:2;
-}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#000;color:white;font-family:sans-serif}
+#ui{position:fixed;top:15px;left:15px;z-index:2;text-shadow:0 0 8px red}
+#battery{position:fixed;top:15px;right:15px;z-index:2}
+#hint{position:fixed;bottom:20px;width:100%;text-align:center;color:white;z-index:2;pointer-events:none}
+#message{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;background:rgba(0,0,0,.92);z-index:5;padding:20px}
+button{padding:15px 30px;background:#8b0000;color:white;border:1px solid white;font-size:18px;cursor:pointer}
+#crosshair{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="ui">🔑 鍵：<span id="count">0</span> / 3</div>
-<div id="hint">WASD：移動　マウス：視点変更</div>
+
+<div id="ui">🔑 鍵：<span id="count">0</span>/3</div>
+<div id="battery">🔋 電池：100%</div>
+<div id="crosshair">+</div>
+<div id="hint">WASD：移動 / マウス：視点 / F：ライト</div>
+
 <div id="message">
 <h1>午前2時の廃病院</h1>
 <p>目を覚ますと、そこは廃病院だった。</p>
-<p>3つの鍵を探して、出口から脱出しろ。</p>
+<p>3つの鍵を探して出口から脱出しろ。</p>
 <button id="start">ゲーム開始</button>
-<p>WASDで移動・マウスで見回す・ESCで一時停止</p>
+<p>WASD：移動　マウス：視点　F：懐中電灯</p>
 </div>
 
 <script type="importmap">
-{
- "imports": {
-  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"
- }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
 </script>
 
 <script type="module">
 import * as THREE from "three";
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x020205);
-scene.fog = new THREE.FogExp2(0x020205, 0.035);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x020205);
+scene.fog=new THREE.FogExp2(0x020205,0.025);
 
-const camera = new THREE.PerspectiveCamera(
-75, innerWidth / innerHeight, 0.1, 100
-);
-camera.position.set(0, 1.7, 30);
-camera.rotation.order = "YXZ";
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.7,28);
+camera.rotation.order="YXZ";
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 
-// 暗い病院
-scene.add(new THREE.AmbientLight(0x303040, 0.45));
+scene.add(new THREE.AmbientLight(0x303040,.4));
 
-const floorMat = new THREE.MeshStandardMaterial({color:0x25252a});
-const wallMat = new THREE.MeshStandardMaterial({color:0x45434a});
-const darkMat = new THREE.MeshStandardMaterial({color:0x09090d});
+const floorMat=new THREE.MeshStandardMaterial({color:0x29292e});
+const wallMat=new THREE.MeshStandardMaterial({color:0x414149});
+const darkMat=new THREE.MeshStandardMaterial({color:0x08080b});
 
-function block(x,y,z,w,h,d,mat) {
- const mesh = new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d), mat
- );
- mesh.position.set(x,y,z);
- mesh.castShadow = true;
- mesh.receiveShadow = true;
- scene.add(mesh);
- return mesh;
+function block(x,y,z,w,h,d,mat){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ scene.add(m);
+ return m;
 }
 
-block(0,-0.15,0,8,0.3,70,floorMat);
-block(0,5,0,8,0.3,70,darkMat);
-block(-4,2.5,0,0.3,5,70,wallMat);
-block(4,2.5,0,0.3,5,70,wallMat);
+// 病院の廊下
+block(0,-.15,0,8,.3,70,floorMat);
+block(0,5,0,8,.3,70,darkMat);
+block(-4,2.5,0,.3,5,70,wallMat);
+block(4,2.5,0,.3,5,70,wallMat);
 
-// 病室のドア
-for(let z=-25; z<30; z+=10) {
- block(-3.82,1.5,z,0.12,3,2,darkMat);
- block(3.82,1.5,z-4,0.12,3,2,darkMat);
+// 病室の仕切りとドア
+for(let z=-25;z<30;z+=10){
+ block(-3.82,1.5,z,.12,3,2,darkMat);
+ block(3.82,1.5,z-4,.12,3,2,darkMat);
 }
 
-// 非常灯
-for(let z=-25; z<30; z+=12) {
- const lamp = new THREE.PointLight(0x880000,2,8);
+// 赤い非常灯
+const lamps=[];
+for(let z=-25;z<30;z+=12){
+ const lamp=new THREE.PointLight(0x990000,2,9);
  lamp.position.set(0,4.5,z);
  scene.add(lamp);
- block(0,4.85,z,0.8,0.12,0.3,
-  new THREE.MeshBasicMaterial({color:0x770000}));
+ lamps.push(lamp);
+ block(0,4.85,z,.8,.12,.3,
+ new THREE.MeshBasicMaterial({color:0x770000}));
 }
 
 // 懐中電灯
-const flashlight = new THREE.SpotLight(
- 0xffffff, 55, 24, Math.PI/7, 0.45, 1.5
-);
+const flashlight=new THREE.SpotLight(0xffffff,65,25,Math.PI/7,.5,1.5);
 flashlight.position.set(0,0,0);
 flashlight.target.position.set(0,0,-1);
 camera.add(flashlight);
 camera.add(flashlight.target);
 scene.add(camera);
 
-// 鍵を配置
-const keys = [];
-for(const z of [15,0,-15]) {
- const key = new THREE.Mesh(
-  new THREE.TorusGeometry(0.22,0.07,8,20),
-  new THREE.MeshStandardMaterial({
-   color:0xffcc33,emissive:0x886600
-  })
+// 鍵
+const keys=[];
+for(const z of [15,0,-15]){
+ const key=new THREE.Mesh(
+ new THREE.TorusGeometry(.22,.07,8,20),
+ new THREE.MeshStandardMaterial({color:0xffcc33,emissive:0x886600})
  );
- key.position.set(z===0 ? 2 : -2,1,z);
+ key.position.set(z===0?2:-2,1,z);
  scene.add(key);
  keys.push(key);
 }
 
 // 出口
-block(0,1.8,-33,2.5,3.6,0.3,darkMat);
-const exitLight = new THREE.PointLight(0xff0000,3,8);
+block(0,1.8,-33,2.5,3.6,.3,darkMat);
+const exitLight=new THREE.PointLight(0xff0000,3,8);
 exitLight.position.set(0,3,-31);
 scene.add(exitLight);
 
 // 化け物
-const monster = new THREE.Group();
-const monsterMat = new THREE.MeshStandardMaterial({
- color:0x090909, roughness:1
-});
-const body = new THREE.Mesh(
- new THREE.CylinderGeometry(0.35,0.6,1.8,8),monsterMat
-);
+const monster=new THREE.Group();
+const monsterMat=new THREE.MeshStandardMaterial({color:0x080808});
+const body=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,1.8,8),monsterMat);
 body.position.y=1;
 monster.add(body);
 
-const head = new THREE.Mesh(
- new THREE.SphereGeometry(0.38,12,12),monsterMat
-);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.38,12,12),monsterMat);
 head.position.y=2.15;
 monster.add(head);
 
-for(const x of [-0.14,0.14]) {
- const eye = new THREE.Mesh(
-  new THREE.SphereGeometry(0.055),
-  new THREE.MeshBasicMaterial({color:0xff0000})
+for(const x of [-.14,.14]){
+ const eye=new THREE.Mesh(
+ new THREE.SphereGeometry(.055),
+ new THREE.MeshBasicMaterial({color:0xff0000})
  );
- eye.position.set(x,2.18,-0.33);
+ eye.position.set(x,2.18,-.33);
  monster.add(eye);
 }
 monster.position.set(0,0,24);
 scene.add(monster);
 
-const keysDown = {};
-let collected = 0;
-let started = false;
-let ended = false;
-let yaw=0, pitch=0;
+// ゲーム状態
+const keysDown={};
+let collected=0;
+let battery=100;
+let flashlightOn=true;
+let started=false;
+let ended=false;
+let yaw=0,pitch=0;
 
 addEventListener("keydown",e=>{
  keysDown[e.code]=true;
-});
-addEventListener("keyup",e=>{
- keysDown[e.code]=false;
+ if(e.code==="KeyF"&&!e.repeat&&started&&!ended&&battery>0){
+  flashlightOn=!flashlightOn;
+  flashlight.visible=flashlightOn;
+ }
 });
 
+addEventListener("keyup",e=>{keysDown[e.code]=false});
+
 document.addEventListener("mousemove",e=>{
- if(document.pointerLockElement===renderer.domElement && started) {
-  yaw -= e.movementX*0.002;
-  pitch -= e.movementY*0.002;
+ if(document.pointerLockElement===renderer.domElement&&started){
+  yaw-=e.movementX*.002;
+  pitch-=e.movementY*.002;
   pitch=Math.max(-1.4,Math.min(1.4,pitch));
   camera.rotation.set(pitch,yaw,0);
  }
@@ -189,7 +172,7 @@ document.getElementById("start").onclick=()=>{
  renderer.domElement.requestPointerLock();
 };
 
-function finish(title,description) {
+function finish(title,description){
  ended=true;
  document.exitPointerLock?.();
  const box=document.getElementById("message");
@@ -198,28 +181,37 @@ function finish(title,description) {
  <button onclick="location.reload()">もう一度遊ぶ</button>`;
 }
 
-const clock = new THREE.Clock();
+const clock=new THREE.Clock();
 
-function animate() {
+function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),0.05);
+ const dt=Math.min(clock.getDelta(),.05);
 
- if(started && !ended) {
+ if(started&&!ended){
+
+  // 電池システム
+  if(flashlightOn){
+   battery=Math.max(0,battery-dt*1.2);
+   if(battery<=0){
+    flashlightOn=false;
+    flashlight.visible=false;
+   }
+  }
+  document.getElementById("battery").textContent=
+   "🔋 電池："+Math.ceil(battery)+"%";
+
+  // 移動
   const speed=5*dt;
-  const forward=new THREE.Vector3(
-   -Math.sin(yaw),0,-Math.cos(yaw)
-  );
-  const right=new THREE.Vector3(
-   Math.cos(yaw),0,-Math.sin(yaw)
-  );
+  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
   const move=new THREE.Vector3();
 
-  if(keysDown.KeyW) move.add(forward);
-  if(keysDown.KeyS) move.sub(forward);
-  if(keysDown.KeyD) move.add(right);
-  if(keysDown.KeyA) move.sub(right);
+  if(keysDown.KeyW)move.add(forward);
+  if(keysDown.KeyS)move.sub(forward);
+  if(keysDown.KeyD)move.add(right);
+  if(keysDown.KeyA)move.sub(right);
 
-  if(move.length()>0) {
+  if(move.length()>0){
    move.normalize().multiplyScalar(speed);
    camera.position.x+=move.x;
    camera.position.z+=move.z;
@@ -229,50 +221,49 @@ function animate() {
   camera.position.z=Math.max(-32,Math.min(32,camera.position.z));
 
   // 鍵を拾う
-  for(const key of keys) {
-   if(key.visible) {
+  for(const key of keys){
+   if(key.visible){
     key.rotation.y+=dt*2;
-    if(camera.position.distanceTo(key.position)<1.5) {
+    if(camera.position.distanceTo(key.position)<1.5){
      key.visible=false;
      collected++;
      document.getElementById("count").textContent=collected;
-     if(collected===1) {
-      document.getElementById("hint").textContent=
-       "……後ろから何かの足音が聞こえる";
-     }
+     document.getElementById("hint").textContent=
+      "……後ろから何かの足音が聞こえる";
     }
    }
   }
 
-  // 化け物が追跡する
-  if(collected>0) {
-   const target=new THREE.Vector3(
-    camera.position.x,0,camera.position.z
-   );
+  // 化け物の追跡
+  if(collected>0){
+   const target=new THREE.Vector3(camera.position.x,0,camera.position.z);
    const direction=target.sub(monster.position);
    const distance=direction.length();
 
-   if(distance>0.01) {
+   if(distance>.01){
     direction.normalize();
-    monster.position.addScaledVector(
-     direction,dt*(collected>=2?2.6:1.8)
-    );
+    monster.position.addScaledVector(direction,dt*(collected>=2?2.6:1.8));
     monster.lookAt(camera.position.x,1,camera.position.z);
    }
 
-   if(distance<1.3) {
+   if(distance<1.3){
     finish("GAME OVER","あなたは化け物に捕まった……");
    }
   }
 
-  // 脱出
-  if(camera.position.z < -30 && collected===3) {
+  // 出口
+  if(camera.position.z<-30&&collected===3){
    finish("脱出成功！","あなたは廃病院から生きて帰った。");
   }
-  if(camera.position.z < -30 && collected<3) {
+
+  if(camera.position.z<-30&&collected<3){
    camera.position.z=-30;
-   document.getElementById("hint").textContent=
-    "出口は開かない。鍵が足りない！";
+   document.getElementById("hint").textContent="出口は開かない。鍵が足りない！";
+  }
+
+  // 非常灯のちらつき
+  for(const lamp of lamps){
+   lamp.intensity=1.4+Math.random()*.8;
   }
  }
 
@@ -289,49 +280,3 @@ addEventListener("resize",()=>{
 </body>
 </html>
 
-<div id="ui">🔑 鍵：<span id="count">0</span> / 3</div>
-
-<div id="battery">🔋 電池：100%</div>
-
-#battery {
-  position: fixed;
-  top: 15px;
-  right: 15px;
-  z-index: 2;
-  color: #fff;
-  font-size: 18px;
-  text-shadow: 0 0 8px #00ff00;
-}
-
-let collected = 0;
-
-let battery = 100;
-let flashlightOn = true;
-
-addEventListener("keydown",e=>{
-  keysDown[e.code]=true;
-
-  if(
-    e.code==="KeyF" &&
-    !e.repeat &&
-    started &&
-    !ended &&
-    battery>0
-  ) {
-    flashlightOn=!flashlightOn;
-    flashlight.visible=flashlightOn;
-  }
-});
-
-if(flashlightOn) {
-  battery=Math.max(0,battery-dt*1.2);
-
-  if(battery<=0) {
-    flashlightOn=false;
-    flashlight.visible=false;
-  }
-}
-
-document.getElementById("battery").textContent =
-  "🔋 電池："+Math.ceil(battery)+"%";
-   
