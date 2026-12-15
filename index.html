@@ -4,452 +4,347 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>THE HOSPITAL: BLOOD ESCAPE</title>
+<title>THE OLD HOUSE</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#050000;color:white;font-family:Arial,sans-serif}
-#ui{position:fixed;top:15px;left:15px;z-index:3;text-shadow:0 0 10px red;font-size:16px}
-#danger{position:fixed;top:15px;right:15px;z-index:3;color:#ff3333;text-shadow:0 0 12px red}
-#hint{position:fixed;bottom:22px;width:100%;text-align:center;z-index:3;text-shadow:0 0 8px red}
-#message{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.96);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:22px}
-h1{color:#e00000;text-shadow:0 0 20px red;letter-spacing:3px}
-button{background:#8d0000;color:white;border:1px solid #ff5555;padding:15px 35px;font-size:19px;cursor:pointer}
-#cross{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;color:#ffaaaa}
-#flash{position:fixed;inset:0;background:red;opacity:0;pointer-events:none;z-index:4}
+body{margin:0;overflow:hidden;background:#000;font-family:sans-serif;color:white}
+#menu{
+ position:fixed;inset:0;z-index:5;background:#080b10;
+ display:flex;flex-direction:column;align-items:center;
+ justify-content:center;text-align:center;
+}
+h1{font-size:48px;letter-spacing:8px;color:#b32626}
+button{background:#8c1717;color:white;border:0;padding:16px 38px;
+ font-size:18px;cursor:pointer;border-radius:5px}
+#hud{position:fixed;inset:0;pointer-events:none;display:none}
+#info{position:absolute;bottom:35px;width:100%;text-align:center;
+ text-shadow:0 2px 5px black;font-size:18px}
+#cross{position:absolute;left:50%;top:50%;font-size:24px}
+#objective{position:absolute;top:20px;left:20px;background:#0009;padding:12px}
+#hint{position:absolute;top:50%;width:100%;text-align:center;color:#ffe6b0}
+#dark{position:absolute;inset:0;box-shadow:inset 0 0 120px 50px #000;pointer-events:none}
 </style>
 </head>
 <body>
-<div id="ui">
-  <div>STAGE <span id="stage">01</span></div>
-  <div>距離：<span id="distance">0</span>m</div>
-  <div>体力：<span id="health">100</span>%</div>
+<div id="menu">
+ <h1>THE OLD HOUSE</h1>
+ <p>誰もいないはずの家から、足音が聞こえる。</p>
+ <p>家の中を探索して、脱出の手がかりを探せ。</p>
+ <button id="start">探索開始</button>
+ <p>WASD：移動　マウス：視点　E：調べる　F：ライト</p>
 </div>
-<div id="danger">MONSTER: <span id="monsterDist">遠い</span></div>
-<div id="cross">+</div>
-<div id="hint">↑↓←→ 移動 / SPACE ジャンプ / SHIFT ダッシュ</div>
-<div id="flash"></div>
-
-<div id="message">
-<h1>THE HOSPITAL</h1>
-<h2>BLOOD ESCAPE</h2>
-<p>目を覚ますと、そこは赤い光に包まれた廃病院だった。</p>
-<p>後ろから何かが這ってくる。</p>
-<p>正しい道を探し、非常口まで逃げ切れ。</p>
-<p>障害物に注意しろ。立ち止まるな。</p>
-<button id="start">逃走開始</button>
-<p>↑↓←→：移動　SPACE：ジャンプ　SHIFT：ダッシュ</p>
+<div id="hud">
+ <div id="objective">目標：家を探索する</div>
+ <div id="cross">+</div>
+ <div id="hint"></div>
+ <div id="info">WASD 移動 / E 調べる / F ライト</div>
+ <div id="dark"></div>
 </div>
-
-<script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
-</script>
 
 <script type="module">
-import * as THREE from "three";
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
+import {PointerLockControls} from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/PointerLockControls.js';
 
-// ===== 基本設定 =====
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x080000);
-scene.fog=new THREE.FogExp2(0x100000,.022);
+scene.background=new THREE.Color(0x080b10);
+scene.fog=new THREE.FogExp2(0x080b10,0.055);
 
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,150);
-camera.position.set(0,1.7,5);
-camera.rotation.order="YXZ";
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+camera.position.set(0,1.65,4);
 
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
 document.body.appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight(0x443030,.5));
+const controls=new PointerLockControls(camera,renderer.domElement);
+const clock=new THREE.Clock();
 
-const mat=(color,roughness=1)=>new THREE.MeshStandardMaterial({color,roughness});
+scene.add(new THREE.HemisphereLight(0x536078,0x17100b,.35));
 
-const floorMat=mat(0x39302c);
-const wallMat=mat(0xaaa18c);
-const dirtyMat=mat(0x594d45);
-const blackMat=mat(0x080606);
-const redMat=new THREE.MeshBasicMaterial({color:0xff0000});
+const flashlight=new THREE.SpotLight(0xffe5b5,45,17,Math.PI/7,.5,1);
+camera.add(flashlight);
+flashlight.position.set(0,0,0);
+flashlight.target.position.set(0,0,-1);
+camera.add(flashlight.target);
+flashlight.castShadow=true;
 
-// ===== 建物 =====
-function box(x,y,z,w,h,d,material){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- mesh.position.set(x,y,z);
- mesh.castShadow=true;
- mesh.receiveShadow=true;
- scene.add(mesh);
- return mesh;
+const wallMat=new THREE.MeshStandardMaterial({color:0x55504a,roughness:.95});
+const floorMat=new THREE.MeshStandardMaterial({color:0x39332c});
+const woodMat=new THREE.MeshStandardMaterial({color:0x563a24});
+const doorMat=new THREE.MeshStandardMaterial({color:0x38251a});
+const objects=[];
+const interactables=[];
+const colliders=[];
+
+function box(x,y,z,w,h,d,mat,solid=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;m.receiveShadow=true;
+ scene.add(m);
+ if(solid)colliders.push({x,z,w,d,mesh:m});
+ return m;
+}
+function roomLight(x,z){
+ const l=new THREE.PointLight(0xffc58a,2.5,7);
+ l.position.set(x,2.7,z);scene.add(l);
+}
+function wall(x,z,w,d,h=3){
+ return box(x,h/2,z,w,h,d,wallMat);
 }
 
-// 長い廊下
-box(0,-.2,-65,10,.4,150,floorMat);
-box(0,5,-65,10,.3,150,blackMat);
-box(-5,2.5,-65,.3,5,150,wallMat);
-box(5,2.5,-65,.3,5,150,wallMat);
+// 床と天井
+box(0,-.15,0,16,.3,12,floorMat,false);
+box(0,3.1,0,16,.2,12,wallMat,false);
 
-// 汚れた壁の模様
-for(let z=0;z>-140;z-=8){
- for(const x of [-4.82,4.82]){
-  box(x,1.5,z,.025,2.5,.12,dirtyMat);
- }
-}
+// 外壁：ドアのある正面
+wall(-8,0,.3,12);
+wall(8,0,.3,12);
+wall(0,-6,16,.3);
+wall(-5,6,6,.3);
+wall(5,6,6,.3);
 
-// 血痕風の床の汚れ
-for(let i=0;i<35;i++){
- const stain=new THREE.Mesh(
-  new THREE.CircleGeometry(.2+Math.random()*.5,12),
-  new THREE.MeshBasicMaterial({color:0x350000,transparent:true,opacity:.65})
- );
- stain.rotation.x=-Math.PI/2;
- stain.position.set((Math.random()-.5)*7,-.19,-Math.random()*135);
- scene.add(stain);
-}
+// 玄関ドア
+const entrance=box(0,1.35,6,3,2.7,.15,doorMat,false);
+entrance.position.x=0;
+interactables.push({mesh:entrance,type:'exitdoor',name:'玄関ドア'});
 
-// ===== 赤い非常灯 =====
-const lamps=[];
-for(let z=0;z>-140;z-=9){
- const light=new THREE.PointLight(0xff0800,3,13);
- light.position.set(0,4.3,z);
- scene.add(light);
- lamps.push(light);
+// 1階の部屋を区切る壁
+wall(0,0,.2,8);
+wall(-4,0,8,.2);
+wall(4,0,8,.2);
 
- box(-4.65,4.35,z,.15,.5,.5,redMat);
- box(4.65,4.35,z,.15,.5,.5,redMat);
-}
-
-// ===== 分岐路 =====
-// 中央の壁を左右どちらかから抜ける
-const checkpoints=[
- {z:-35,correct:-1},
- {z:-72,correct:1},
- {z:-110,correct:-1}
-];
-
-for(const c of checkpoints){
- box(0,2.5,c.z,2.8,5,.5,wallMat);
-
- // 左右の分岐を示すライト
- for(const x of [-3.3,3.3]){
-  const l=new THREE.PointLight(0xff0000,2,5);
-  l.position.set(x,3,c.z-2);
-  scene.add(l);
- }
- box(-3.3,.02,c.z-3,1.4,.04,1,redMat);
- box(3.3,.02,c.z-3,1.4,.04,1,redMat);
-}
-
-// ===== 障害物 =====
-const obstacles=[];
-
-function createObstacle(x,z,type){
+// ドアを設置
+function makeDoor(x,z,rot,name){
  const pivot=new THREE.Group();
  pivot.position.set(x,0,z);
  scene.add(pivot);
+ const panel=new THREE.Mesh(new THREE.BoxGeometry(1.8,2.6,.13),doorMat);
+ panel.position.set(.9,1.3,0);
+ panel.castShadow=true;
+ pivot.add(panel);
+ const handle=new THREE.Mesh(
+  new THREE.SphereGeometry(.07,10,10),
+  new THREE.MeshStandardMaterial({color:0xd5ad60,metalness:.8})
+ );
+ handle.position.set(1.65,1.25,.1);
+ panel.add(handle);
+ pivot.rotation.y=rot;
+ const item={mesh:panel,pivot,open:false,type:'door',name};
+ interactables.push(item);
+ return item;
+}
+const doors=[
+ makeDoor(-.9,-2,Math.PI/2,'リビングのドア'),
+ makeDoor(-.9,2,Math.PI/2,'寝室のドア'),
+ makeDoor(-4, -.9,0,'物置のドア')
+];
 
- if(type==="locker"){
-  boxIn(pivot,0,1.5,0,1.2,3,.8,mat(0x354044));
-  boxIn(pivot,0,1.5,-.43,1,.3,.04,mat(0x777777));
- }else if(type==="bed"){
-  boxIn(pivot,0,1.1,0,2.5,.18,1.2,mat(0xaaaaaa));
-  boxIn(pivot,0,.8,0,2.1,.15,1,mat(0xeeeeee));
- }else{
-  boxIn(pivot,0,2,0,2.5,.3,.3,mat(0x777777));
-  boxIn(pivot,0,1,0,2.5,.3,.3,mat(0x777777));
- }
-
- obstacles.push({
-  pivot,x,z,falling:false,angle:0,hit:false,
-  type
- });
+// 2階への階段
+for(let i=0;i<9;i++){
+ box(5+i*.0,.12+i*.28,4-i*.75,2,.25,.8,woodMat);
 }
 
-function boxIn(parent,x,y,z,w,h,d,material){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+// 2階
+box(0,3.2,-.5,10,.2,7,floorMat,false);
+wall(-5,4, .2,4,2.8);
+wall(5,4,.2,4,2.8);
+wall(0,4,10,.2,2.8);
+wall(-2.5,-3,5,.2,2.8);
+wall(2.5,-3,5,.2,2.8);
+
+// 家具
+box(-5,.55,-3,2,1.1,1.2,woodMat);
+box(5,.5,-3,2,1,.8,woodMat);
+box(-4,.3,3,2,.6,1,woodMat);
+box(4,.3,3,2,.6,1,woodMat);
+box(0,.5,-4,2,.1,1,woodMat);
+
+// 照明
+roomLight(-4,-3);
+roomLight(4,-3);
+roomLight(-4,3);
+roomLight(4,3);
+
+// メモ
+const noteMat=new THREE.MeshStandardMaterial({color:0xe5d9a5});
+function makeNote(x,y,z,text){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.45,.02,.3),noteMat);
  m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- return m;
+ scene.add(m);
+ interactables.push({mesh:m,type:'note',name:'古いメモ',text,used:false});
 }
+makeNote(-4,.95,-3,'昨夜、2階から足音がした。\\n誰もいないはずなのに。');
+makeNote(4,.95,-3,'玄関の鍵はどこかに隠した。\\nあの部屋には近づくな。');
+makeNote(-4,.65,3,'まだ家の中にいる。\\n振り返るな。');
 
-createObstacle(-2,-18,"locker");
-createObstacle(2,-48,"bed");
-createObstacle(-2,-61,"locker");
-createObstacle(2,-88,"shelf");
-createObstacle(-2,-99,"bed");
-createObstacle(2,-126,"locker");
-
-// ===== 化け物 =====
-const monster=new THREE.Group();
-const monsterSkin=mat(0xaaa19b);
-const monsterDark=mat(0x171111);
-const eyeMat=new THREE.MeshBasicMaterial({color:0xff0000});
-
-function creaturePart(parent,x,y,z,w,h,d,material){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- m.position.set(x,y,z);
- m.castShadow=true;
- parent.add(m);
- return m;
-}
-
-// 長い体
-creaturePart(monster,0,.9,0,.9,1.1,1.8,monsterDark);
-
-// 頭
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(.42,16,12),monsterSkin
+// 鍵
+const key=new THREE.Mesh(
+ new THREE.TorusGeometry(.18,.045,8,20),
+ new THREE.MeshStandardMaterial({color:0xffd34e,metalness:.8})
 );
-head.position.set(0,1.35,-.9);
-monster.add(head);
+key.position.set(4,.85,3);
+scene.add(key);
+interactables.push({mesh:key,type:'key',name:'玄関の鍵',used:false});
 
-// 長い腕
-const arms=[];
-for(const side of [-1,1]){
- const arm=creaturePart(monster,side*.65,.65,-.35,.22,.25,1.6,monsterSkin);
- arm.rotation.x=-.3;
- arms.push(arm);
-
- const eye=new THREE.Mesh(new THREE.SphereGeometry(.09),eyeMat);
- eye.position.set(side*.17,1.42,-1.28);
+// 怪物
+const monster=new THREE.Group();
+const body=new THREE.Mesh(
+ new THREE.BoxGeometry(.65,1.8,.4),
+ new THREE.MeshStandardMaterial({color:0x100b0c})
+);
+body.position.y=.9;monster.add(body);
+const eyeMat=new THREE.MeshBasicMaterial({color:0xff0000});
+for(const x of [-.16,.16]){
+ const eye=new THREE.Mesh(new THREE.SphereGeometry(.065,8,8),eyeMat);
+ eye.position.set(x,1.45,-.21);
  monster.add(eye);
 }
-
-// 脚
-for(const side of [-1,1]){
- creaturePart(monster,side*.35,.25,.65,.25,.35,1,monsterSkin);
-}
-
-monster.position.set(0,0,13);
+monster.position.set(4,0,-3);
 scene.add(monster);
 
-// ===== 操作 =====
-const down={};
-let started=false;
-let ended=false;
-let yaw=0,pitch=0;
-let jumpY=0,jumpSpeed=0;
-let stamina=100;
-let playerHealth=100;
-let speed=0;
-let routeIndex=0;
-let lastZ=5;
-let distance=0;
+let hasKey=false;
+let notes=0;
+let flashlightOn=true;
+let gameOver=false;
+let monsterActive=false;
+let messageTimer=0;
 
-addEventListener("keydown",e=>{
- down[e.code]=true;
- if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code)){
-  e.preventDefault();
+const keys={};
+document.addEventListener('keydown',e=>{
+ keys[e.code]=true;
+ if(e.code==='KeyF'){
+  flashlight.visible=!flashlight.visible;
  }
+ if(e.code==='KeyE')interact();
 });
-addEventListener("keyup",e=>down[e.code]=false);
+document.addEventListener('keyup',e=>keys[e.code]=false);
 
-document.addEventListener("mousemove",e=>{
- if(document.pointerLockElement===renderer.domElement&&started&&!ended){
-  yaw-=e.movementX*.002;
-  pitch-=e.movementY*.002;
-  pitch=Math.max(-1.1,Math.min(1.1,pitch));
-  camera.rotation.set(pitch,yaw,0);
- }
-});
-
-document.getElementById("start").onclick=()=>{
- document.getElementById("message").style.display="none";
- started=true;
- renderer.domElement.requestPointerLock();
-};
-
-// ===== 終了 =====
-function finish(title,description){
- ended=true;
- document.exitPointerLock?.();
- const message=document.getElementById("message");
- message.style.display="flex";
- message.innerHTML=
- `<h1>${title}</h1><p>${description}</p>
- <button onclick="location.reload()">もう一度挑戦</button>`;
+function say(t){
+ document.getElementById('hint').innerText=t;
+ messageTimer=3;
 }
 
-// ===== 画面演出 =====
-const flash=document.getElementById("flash");
-let shake=0;
-let flashTimer=0;
+function interact(){
+ if(!controls.isLocked||gameOver)return;
+ const ray=new THREE.Raycaster();
+ ray.setFromCamera(new THREE.Vector2(0,0),camera);
+ const hits=ray.intersectObjects(interactables.map(i=>i.mesh));
+ if(!hits.length||hits[0].distance>3)return;
+ const item=interactables.find(i=>i.mesh===hits[0].object);
+ if(!item)return;
 
-// ===== メインループ =====
-const clock=new THREE.Clock();
+ if(item.type==='door'){
+  item.open=!item.open;
+  item.pivot.rotation.y+=item.open?Math.PI/2:-Math.PI/2;
+  say(item.name+(item.open?'を開けた':'を閉めた'));
+ }
+ if(item.type==='note'&&!item.used){
+  item.used=true;notes++;
+  say(item.text.replace('\\n','　'));
+  document.getElementById('objective').innerText=
+   '目標：メモ '+notes+'/3 を発見';
+  if(notes>=2)monsterActive=true;
+ }
+ if(item.type==='key'&&!item.used){
+  item.used=true;hasKey=true;
+  scene.remove(key);
+  say('玄関の鍵を手に入れた！');
+  document.getElementById('objective').innerText='目標：玄関から脱出する';
+ }
+ if(item.type==='exitdoor'){
+  if(hasKey){
+   say('脱出成功！！');
+   gameOver=true;
+   setTimeout(()=>location.reload(),3500);
+  }else say('鍵がかかっている。鍵を探そう。');
+ }
+}
+
+// 移動と簡易衝突判定
+function blocked(pos){
+ const r=.32;
+ for(const c of colliders){
+  if(Math.abs(pos.x-c.x)<c.w/2+r &&
+     Math.abs(pos.z-c.z)<c.d/2+r)return true;
+ }
+ return false;
+}
+const velocity=new THREE.Vector3();
+function move(dt){
+ const speed=3.3;
+ const old=camera.position.clone();
+ if(keys.KeyW)controls.moveForward(speed*dt);
+ if(keys.KeyS)controls.moveForward(-speed*dt);
+ if(keys.KeyA)controls.moveRight(-speed*dt);
+ if(keys.KeyD)controls.moveRight(speed*dt);
+ const p=camera.position;
+ if(blocked(p)){
+  const testX=new THREE.Vector3(p.x,0,old.z);
+  const testZ=new THREE.Vector3(old.x,0,p.z);
+  if(!blocked(testX))p.z=old.z;
+  else if(!blocked(testZ))p.x=old.x;
+  else {p.x=old.x;p.z=old.z;}
+ }
+ p.x=THREE.MathUtils.clamp(p.x,-7.3,7.3);
+ p.z=THREE.MathUtils.clamp(p.z,-5.3,5.3);
+}
+
+// 怪物の追跡
+function updateMonster(dt){
+ if(!monsterActive||gameOver)return;
+ const p=camera.position;
+ const dx=p.x-monster.position.x;
+ const dz=p.z-monster.position.z;
+ const distance=Math.hypot(dx,dz);
+ if(distance>1.1){
+  monster.position.x+=dx/distance*dt*.8;
+  monster.position.z+=dz/distance*dt*.8;
+  monster.lookAt(p.x,0,p.z);
+ }else{
+  gameOver=true;
+  document.getElementById('menu').style.display='flex';
+  document.querySelector('#menu h1').innerText='GAME OVER';
+  document.querySelector('#menu p').innerText='あなたは見つかってしまった。';
+  document.getElementById('start').innerText='もう一度';
+  document.getElementById('start').onclick=()=>location.reload();
+  controls.unlock();
+ }
+}
+
+document.getElementById('start').onclick=()=>{
+ document.getElementById('menu').style.display='none';
+ document.getElementById('hud').style.display='block';
+ controls.lock();
+};
+controls.addEventListener('lock',()=>{
+ document.getElementById('hud').style.display='block';
+});
+controls.addEventListener('unlock',()=>{
+ if(!gameOver)document.getElementById('menu').style.display='flex';
+});
 
 function animate(){
  requestAnimationFrame(animate);
- const dt=Math.min(clock.getDelta(),.04);
- const time=clock.elapsedTime;
-
- // 非常灯の点滅
- lamps.forEach((lamp,i)=>{
-  lamp.intensity=(Math.sin(time*4+i*3)>-.4?3:.15);
- });
-
- // 画面の赤いフラッシュ
- flashTimer=Math.max(0,flashTimer-dt);
- flash.style.opacity=flashTimer>0?".16":"0";
-
- if(started&&!ended){
-
-  // 移動速度
-  const sprint=down.ShiftLeft||down.ShiftRight;
-  const targetSpeed=sprint&&stamina>0?8:5;
-  speed=THREE.MathUtils.lerp(speed,targetSpeed,dt*4);
-
-  if(sprint&&down.ArrowUp&&stamina>0){
-   stamina=Math.max(0,stamina-dt*24);
-  }else{
-   stamina=Math.min(100,stamina+dt*10);
-  }
-
-  // 前後左右
-  const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
-  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
-  const move=new THREE.Vector3();
-
-  if(down.ArrowUp)move.add(forward);
-  if(down.ArrowDown)move.sub(forward);
-  if(down.ArrowRight)move.add(right);
-  if(down.ArrowLeft)move.sub(right);
-
-  if(move.length()>0){
-   move.normalize().multiplyScalar(speed*dt);
-   camera.position.x+=move.x;
-   camera.position.z+=move.z;
-  }
-
-  // ジャンプ
-  if(down.Space&&jumpY===0){
-   jumpSpeed=6.5;
-  }
-
-  jumpY+=jumpSpeed*dt;
-  jumpSpeed-=17*dt;
-  if(jumpY<0){
-   jumpY=0;
-   jumpSpeed=0;
-  }
-  camera.position.y=1.7+jumpY;
-
-  // 壁
-  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-4.2,4.2);
-  camera.position.z=Math.max(-143,Math.min(6,camera.position.z));
-
-  distance=Math.max(0,5-camera.position.z);
-  document.getElementById("distance").textContent=Math.floor(distance);
-  document.getElementById("health").textContent=Math.floor(playerHealth);
-
-  // 分岐チェック
-  if(routeIndex<checkpoints.length){
-   const c=checkpoints[routeIndex];
-   if(camera.position.z<c.z){
-    const choice=camera.position.x<0?-1:1;
-    if(choice!==c.correct){
-     finish("DEAD END","道を間違えた。後ろから何かが来る……");
-    }else{
-     routeIndex++;
-     document.getElementById("stage").textContent=
-      String(routeIndex+1).padStart(2,"0");
-     flashTimer=.35;
-     document.getElementById("hint").textContent=
-      "正しいルートだ……立ち止まるな！";
-    }
-   }
-  }
-
-  // 障害物が倒れる
-  for(const o of obstacles){
-   const dz=Math.abs(camera.position.z-o.z);
-   const dx=Math.abs(camera.position.x-o.x);
-
-   if(dz<9&&!o.falling){
-    o.falling=true;
-   }
-
-   if(o.falling&&o.angle<1.45){
-    o.angle=Math.min(1.45,o.angle+dt*1.8);
-    o.pivot.rotation.z=o.x>0?-o.angle:o.angle;
-    shake=Math.max(shake,.12);
-   }
-
-   // 障害物との接触
-   if(dz<1.4&&dx<1.25&&jumpY<1.15&&!o.hit){
-    o.hit=true;
-    playerHealth-=30;
-    speed=1.5;
-    flashTimer=.2;
-    shake=.5;
-
-    if(playerHealth<=0){
-     finish("CRUSHED","倒れた障害物に巻き込まれた……");
-    }
-   }
-  }
-
-  // 化け物は後ろから追跡
-  const monsterTargetZ=camera.position.z+2.3;
-  const monsterSpeed=2.7+routeIndex*.8+distance*.004;
-
-  monster.position.z=THREE.MathUtils.lerp(
-   monster.position.z,monsterTargetZ,dt*monsterSpeed*.45
-  );
-
-  monster.position.x=THREE.MathUtils.lerp(
-   monster.position.x,camera.position.x,dt*.8
-  );
-
-  monster.position.y=Math.abs(Math.sin(time*8))*.15;
-  monster.rotation.y=0;
-
-  // 腕を動かす
-  arms.forEach((arm,i)=>{
-   arm.rotation.x=-.3+Math.sin(time*12+i*Math.PI)*.5;
-  });
-
-  const gap=monster.position.z-camera.position.z;
-  document.getElementById("monsterDist").textContent=
-   gap<2.5?"目前！":gap<5?"接近中":gap<9?"近い":"遠い";
-
-  // 敵が近いほど画面が揺れる
-  if(gap<7){
-   shake=Math.max(shake,(7-gap)*.025);
-   flashTimer=Math.max(flashTimer,.015);
-  }
-
-  if(gap<1.35){
-   finish("YOU WERE CAUGHT","化け物に捕まってしまった……");
-  }
-
-  // ゴール
-  if(camera.position.z<-140){
-   if(routeIndex>=checkpoints.length){
-    finish("ESCAPE SUCCESS","あなたは廃病院から脱出した！");
-   }
-  }
-
-  // 距離表示とヒント
-  if(routeIndex<checkpoints.length&&
-     checkpoints[routeIndex].z-camera.position.z<12&&
-     checkpoints[routeIndex].z-camera.position.z>0){
-   document.getElementById("hint").textContent=
-    "分岐が近い！ 左か右か、正しい道を選べ！";
-  }
-
-  shake=Math.max(0,shake-dt*.7);
-  camera.position.x+= (Math.random()-.5)*shake;
-  camera.position.y+= (Math.random()-.5)*shake;
+ const dt=Math.min(clock.getDelta(),.05);
+ if(controls.isLocked&&!gameOver){
+  move(dt);
+  updateMonster(dt);
  }
-
+ if(messageTimer>0){
+  messageTimer-=dt;
+  if(messageTimer<=0)document.getElementById('hint').innerText='';
+ }
  renderer.render(scene,camera);
 }
 animate();
 
-addEventListener("resize",()=>{
+addEventListener('resize',()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
