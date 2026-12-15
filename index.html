@@ -3,67 +3,135 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D MAZE ADVENTURE</title>
 <style>
-body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
-#ui{position:fixed;top:15px;left:15px;color:white;font-size:20px}
-#start{position:fixed;inset:0;background:#000d;color:white;
-display:flex;align-items:center;justify-content:center;flex-direction:column}
-button{padding:15px 40px;font-size:20px;background:orange;border:0;cursor:pointer}
+*{box-sizing:border-box}
+body{
+ margin:0;overflow:hidden;background:#000;
+ font-family:Arial,sans-serif;
+}
+#ui{
+ position:fixed;top:15px;left:15px;
+ color:white;font-size:20px;
+ background:#0009;padding:12px;
+ border-radius:8px;z-index:2;
+ pointer-events:none;
+}
+#start{
+ position:fixed;inset:0;
+ background:#080b10ee;color:white;
+ display:flex;align-items:center;
+ justify-content:center;flex-direction:column;
+ z-index:10;text-align:center;
+}
+#start h1{font-size:48px;color:#ffb52e}
+#start p{font-size:17px}
+button{
+ padding:16px 45px;font-size:22px;
+ background:#ff9d00;color:black;
+ border:0;border-radius:8px;
+ cursor:pointer;font-weight:bold;
+ pointer-events:auto;
+}
+button:hover{background:#ffd05a}
+#message{
+ position:fixed;bottom:30px;
+ width:100%;text-align:center;
+ color:white;font-size:22px;
+ pointer-events:none;
+}
+canvas{display:block}
 </style>
 </head>
 <body>
-<div id="ui">🪙 コイン：<span id="score">0</span></div>
+
+<div id="ui">
+ 🪙 コイン：<span id="score">0</span>/13
+</div>
+
+<div id="message"></div>
+
 <div id="start">
-<h1>3D MAZE</h1>
-<p>迷路のコインを全部集めてゴールしよう！</p>
-<p>WASD：移動 / マウス：視点</p>
-<button id="btn">ゲームスタート</button>
+ <h1>3D MAZE</h1>
+ <p>迷路のコインを全部集めてゴールしよう！</p>
+ <p>WASD：移動 / マウス：視点変更</p>
+ <p>壁に気をつけて進もう！</p>
+ <button id="btn">探索開始</button>
 </div>
 
 <script type="module">
 import * as THREE from
 'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
+
 import {PointerLockControls} from
 'https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/PointerLockControls.js';
+
+// ======================
+// 基本設定
+// ======================
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x87ceeb);
 scene.fog=new THREE.Fog(0x87ceeb,15,45);
 
-const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,100);
+const camera=new THREE.PerspectiveCamera(
+ 75,innerWidth/innerHeight,.1,100
+);
 camera.position.set(0,1.6,0);
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({
+ antialias:true
+});
 renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.shadowMap.enabled=true;
 document.body.appendChild(renderer.domElement);
 
-const controls=new PointerLockControls(camera,renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xffffff,0x555555,2));
+const controls=new PointerLockControls(
+ camera,renderer.domElement
+);
+
+scene.add(new THREE.HemisphereLight(
+ 0xffffff,0x555555,2
+));
 
 const light=new THREE.DirectionalLight(0xffffff,2);
 light.position.set(5,10,5);
 light.castShadow=true;
 scene.add(light);
 
+// ======================
+// 床
+// ======================
+
 const floor=new THREE.Mesh(
-new THREE.PlaneGeometry(30,30),
-new THREE.MeshStandardMaterial({color:0x667744}));
+ new THREE.PlaneGeometry(30,30),
+ new THREE.MeshStandardMaterial({color:0x667744})
+);
 floor.rotation.x=-Math.PI/2;
 floor.receiveShadow=true;
 scene.add(floor);
 
+// ======================
+// 壁
+// ======================
+
 const walls=[];
+
 function wall(x,z,w,d){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,3,d),
-new THREE.MeshStandardMaterial({color:0x777777}));
-m.position.set(x,1.5,z);
-m.castShadow=true;
-m.receiveShadow=true;
-scene.add(m);
-walls.push({x,z,w,d});
+ const m=new THREE.Mesh(
+  new THREE.BoxGeometry(w,3,d),
+  new THREE.MeshStandardMaterial({
+   color:0x777777,
+   roughness:.9
+  })
+ );
+ m.position.set(x,1.5,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ scene.add(m);
+ walls.push({x,z,w,d});
 }
 
 // 外壁
@@ -78,120 +146,241 @@ wall(-4,-6,1,15);
 wall(1,-11,1,8);
 wall(6,-7,1,14);
 wall(10,-11,1,7);
+
 wall(-10,1,8,1);
 wall(-2,1,7,1);
 wall(8,2,10,1);
+
 wall(-8,7,1,8);
 wall(-3,8,8,1);
 wall(4,9,1,9);
 wall(10,7,8,1);
 wall(0,13,8,1);
 
+// ======================
 // コイン
+// ======================
+
 const coins=[];
 const coinPositions=[
-[-11,-12],[-6,-12],[-1,-12],
-[4,-12],[9,-12],[12,-4],
-[-12,4],[-5,4],[0,5],[7,5],
-[-5,12],[1,12],[9,12]
+ [-11,-12],[-6,-12],[-1,-12],
+ [4,-12],[9,-12],[12,-4],
+ [-12,4],[-5,4],[0,5],[7,5],
+ [-5,12],[1,12],[9,12]
 ];
 
+const coinMaterial=new THREE.MeshStandardMaterial({
+ color:0xffcc00,
+ metalness:.8,
+ roughness:.2,
+ emissive:0x553300
+});
+
 for(const [x,z] of coinPositions){
-const c=new THREE.Mesh(
-new THREE.TorusGeometry(.35,.12,10,20),
-new THREE.MeshStandardMaterial({color:0xffcc00,metalness:.8,roughness:.2}));
-c.position.set(x,.9,z);
-scene.add(c);
-coins.push(c);
+ const c=new THREE.Mesh(
+  new THREE.TorusGeometry(.35,.12,10,20),
+  coinMaterial
+ );
+ c.position.set(x,.9,z);
+ c.castShadow=true;
+ scene.add(c);
+ coins.push(c);
 }
 
+// ======================
 // ゴール
+// ======================
+
 const goal=new THREE.Mesh(
-new THREE.BoxGeometry(1.5,2,1.5),
-new THREE.MeshStandardMaterial({color:0x00ff55,emissive:0x004400}));
+ new THREE.BoxGeometry(1.5,2,1.5),
+ new THREE.MeshStandardMaterial({
+  color:0x00ff55,
+  emissive:0x004400
+ })
+);
 goal.position.set(12,1,12);
 scene.add(goal);
+
+const goalLight=new THREE.PointLight(0x00ff55,3,8);
+goalLight.position.set(12,2,12);
+scene.add(goalLight);
+
+// ======================
+// 操作
+// ======================
 
 const keys={};
 let score=0;
 let finished=false;
+let started=false;
 
-addEventListener('keydown',e=>keys[e.code]=true);
-addEventListener('keyup',e=>keys[e.code]=false);
+addEventListener('keydown',e=>{
+ keys[e.code]=true;
+});
+
+addEventListener('keyup',e=>{
+ keys[e.code]=false;
+});
+
+// ======================
+// 壁との衝突
+// ======================
 
 function collision(x,z){
-for(const w of walls){
-if(Math.abs(x-w.x)<w.w/2+.35 &&
-Math.abs(z-w.z)<w.d/2+.35)return true;
-}
-return false;
+ for(const w of walls){
+  if(
+   Math.abs(x-w.x)<w.w/2+.35 &&
+   Math.abs(z-w.z)<w.d/2+.35
+  ){
+   return true;
+  }
+ }
+ return false;
 }
 
-document.getElementById('btn').onclick=()=>{
-document.getElementById('start').style.display='none';
-controls.lock();
-};
+// ======================
+// スタートボタン修正版
+// ======================
+
+const startScreen=document.getElementById('start');
+const startButton=document.getElementById('btn');
+
+function startGame(){
+ if(finished){
+  location.reload();
+  return;
+ }
+ controls.lock();
+}
+
+startButton.addEventListener('click',startGame);
+
+controls.addEventListener('lock',()=>{
+ started=true;
+ startScreen.style.display='none';
+});
+
+controls.addEventListener('unlock',()=>{
+ keys.KeyW=false;
+ keys.KeyA=false;
+ keys.KeyS=false;
+ keys.KeyD=false;
+
+ if(!finished){
+  startScreen.style.display='flex';
+ }
+});
+
+// ======================
+// メッセージ
+// ======================
+
+let messageTime=0;
+
+function showMessage(text){
+ document.getElementById('message').textContent=text;
+ messageTime=2.5;
+}
+
+// ======================
+// ゲームループ
+// ======================
 
 const clock=new THREE.Clock();
 
 function animate(){
-requestAnimationFrame(animate);
-const dt=Math.min(clock.getDelta(),.05);
+ requestAnimationFrame(animate);
 
-if(controls.isLocked&&!finished){
-const old=camera.position.clone();
-const speed=5;
+ const dt=Math.min(clock.getDelta(),.05);
 
-if(keys.KeyW)controls.moveForward(speed*dt);
-if(keys.KeyS)controls.moveForward(-speed*dt);
-if(keys.KeyA)controls.moveRight(-speed*dt);
-if(keys.KeyD)controls.moveRight(speed*dt);
+ if(controls.isLocked&&!finished){
 
-const p=camera.position;
-if(collision(p.x,p.z)){
-const testX=collision(p.x,old.z);
-const testZ=collision(old.x,p.z);
-if(!testX)p.z=old.z;
-else if(!testZ)p.x=old.x;
-else{p.x=old.x;p.z=old.z;}
+  const old=camera.position.clone();
+  const speed=5;
+
+  if(keys.KeyW)controls.moveForward(speed*dt);
+  if(keys.KeyS)controls.moveForward(-speed*dt);
+  if(keys.KeyA)controls.moveRight(-speed*dt);
+  if(keys.KeyD)controls.moveRight(speed*dt);
+
+  const p=camera.position;
+
+  // 壁の衝突
+  if(collision(p.x,p.z)){
+   const hitX=collision(p.x,old.z);
+   const hitZ=collision(old.x,p.z);
+
+   if(!hitX)p.z=old.z;
+   else if(!hitZ)p.x=old.x;
+   else{
+    p.x=old.x;
+    p.z=old.z;
+   }
+  }
+
+  // 外へ出ない
+  p.x=THREE.MathUtils.clamp(p.x,-14,14);
+  p.z=THREE.MathUtils.clamp(p.z,-14,14);
+  p.y=1.6;
+
+  // コインを集める
+  for(let i=coins.length-1;i>=0;i--){
+   const c=coins[i];
+   c.rotation.y+=dt*3;
+
+   if(c.position.distanceTo(p)<1.2){
+    scene.remove(c);
+    coins.splice(i,1);
+    score++;
+
+    document.getElementById('score').textContent=score;
+    showMessage('コインをゲット！');
+   }
+  }
+
+  // ゴール
+  if(goal.position.distanceTo(p)<2){
+   if(coins.length===0){
+    finished=true;
+    controls.unlock();
+
+    startScreen.style.display='flex';
+    startScreen.innerHTML=`
+     <h1 style="color:#00ff55">CLEAR!!</h1>
+     <p>迷路クリア！おめでとう！</p>
+     <p>コイン13枚すべて集めた！</p>
+     <button id="again">もう一度遊ぶ</button>
+    `;
+
+    document.getElementById('again')
+     .addEventListener('click',()=>location.reload());
+
+   }else{
+    showMessage('まだコインが '+coins.length+' 枚残っている！');
+   }
+  }
+ }
+
+ if(messageTime>0){
+  messageTime-=dt;
+  if(messageTime<=0){
+   document.getElementById('message').textContent='';
+  }
+ }
+
+ renderer.render(scene,camera);
 }
 
-p.y=1.6;
-
-// コイン
-for(let i=coins.length-1;i>=0;i--){
-const c=coins[i];
-c.rotation.y+=dt*3;
-if(c.position.distanceTo(p)<1.2){
-scene.remove(c);
-coins.splice(i,1);
-score++;
-document.getElementById('score').textContent=score;
-}
-}
-
-// ゴール
-if(goal.position.distanceTo(p)<2){
-finished=true;
-controls.unlock();
-document.getElementById('start').style.display='flex';
-document.querySelector('#start h1').textContent=
-coins.length===0?'CLEAR!!':'まだコインが残っている！';
-document.querySelector('#start p').textContent=
-coins.length===0?'迷路クリア！おめでとう！':'残り '+coins.length+' 枚';
-document.getElementById('btn').textContent='もう一度';
-document.getElementById('btn').onclick=()=>location.reload();
-}
-}
-
-renderer.render(scene,camera);
-}
 animate();
 
+// ======================
+// 画面サイズ変更
+// ======================
+
 addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
