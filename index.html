@@ -46,18 +46,18 @@ body{margin:0;overflow:hidden;background:#000;color:white;font-family:Arial,sans
 
 <div id="hud">
  <div id="status">🔦 懐中電灯：ON<br>🔑 鍵：なし<br>📄 メモ：0 / 3</div>
- <div id="crosshair">＋</div>
- <div id="message">病院を探索しよう。</div>
- <div id="help">WASD 移動 / E 調べる / F ライト / ESC 一時停止</div>
- <div id="flash"></div>
-</div>
-
 <script type="importmap">
 {
- "imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js"
- }
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
+  }
 }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { PointerLockControls } from
+"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/controls/PointerLockControls.js";
 </script>
 
 <script type="module">
